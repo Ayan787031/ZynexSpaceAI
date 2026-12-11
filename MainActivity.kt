@@ -348,7 +348,7 @@ class MainActivity : AppCompatActivity() {
         }
 
         // 4. Unit Conversions (light-years, AU, parsecs, miles -> km)
-        val numMatch = Regex("([0-9]+(?:\\.[0-9]+)?)\\s*(light\\s*years?|ly|au|astronomical\\s*units?|parsecs?|pc|miles?|mi)\\b").find(q)
+        val numMatch = Regex("""([0-9]+(?:\.[0-9]+)?)\s*(light\s*years?|ly|au|astronomical\s*units?|parsecs?|pc|miles?|mi)\b""").find(q)
         if (numMatch != null) {
             val value = numMatch.groupValues[1].toDoubleOrNull() ?: 1.0
             val unit = numMatch.groupValues[2]
