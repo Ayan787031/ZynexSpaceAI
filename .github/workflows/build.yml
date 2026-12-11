@@ -13,21 +13,50 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Organize project structure
+      - name: Organize project structure and generate app icon
         run: |
           mkdir -p app/src/main/java/com/zynex/spaceai
           if [ -f "MainActivity.kt" ]; then
             mv MainActivity.kt app/src/main/java/com/zynex/spaceai/MainActivity.kt
           fi
-          python3 -c '
-          p = "app/src/main/java/com/zynex/spaceai/MainActivity.kt"
-          txt = open(p, encoding="utf-8").read()
-          txt = txt.replace("\\.", ".")
-          open(p, "w", encoding="utf-8").write(txt)
-          '
+
           if [ -f "AndroidManifest.xml" ]; then
             mv AndroidManifest.xml app/src/main/AndroidManifest.xml
           fi
+
+          # Find any logo file (logo.png, logo.jpg, logo.jpeg, logo.webp, case-insensitive)
+          LOGO_FILE=$(find . -maxdepth 1 -iname "logo.*" | head -n 1)
+          if [ -n "$LOGO_FILE" ]; then
+            echo "Found logo: $LOGO_FILE"
+            python3 -c "
+          import os, subprocess, sys
+          try:
+              from PIL import Image
+          except ImportError:
+              subprocess.check_call([sys.executable, '-m', 'pip', 'install', 'Pillow'])
+              from PIL import Image
+
+          img = Image.open('$LOGO_FILE').convert('RGBA')
+          sizes = {'mdpi': 48, 'hdpi': 72, 'xhdpi': 96, 'xxhdpi': 144, 'xxxhdpi': 192}
+          for density, px in sizes.items():
+              out_dir = f'app/src/main/res/mipmap-{density}'
+              os.makedirs(out_dir, exist_ok=True)
+              resized = img.resize((px, px), Image.Resampling.LANCZOS)
+              resized.save(f'{out_dir}/ic_launcher.png', 'PNG')
+              resized.save(f'{out_dir}/ic_launcher_round.png', 'PNG')
+          "
+            # Inject android:icon and android:roundIcon into AndroidManifest.xml if missing
+            python3 -c '
+          p = "app/src/main/AndroidManifest.xml"
+          m = open(p, encoding="utf-8").read()
+          if "android:icon=" not in m:
+              m = m.replace("<application", "<application\n        android:icon=\"@mipmap/ic_launcher\"\n        android:roundIcon=\"@mipmap/ic_launcher_round\"")
+          open(p, "w", encoding="utf-8").write(m)
+          '
+          else
+            echo "WARNING: No logo.* file found in root directory!"
+          fi
+
           echo "android.useAndroidX=true" > gradle.properties
           echo "kotlin.code.style=official" >> gradle.properties
 
