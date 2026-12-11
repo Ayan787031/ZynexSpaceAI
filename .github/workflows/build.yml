@@ -19,6 +19,12 @@ jobs:
           if [ -f "MainActivity.kt" ]; then
             mv MainActivity.kt app/src/main/java/com/zynex/spaceai/MainActivity.kt
           fi
+          python3 -c '
+          p = "app/src/main/java/com/zynex/spaceai/MainActivity.kt"
+          txt = open(p, encoding="utf-8").read()
+          txt = txt.replace("\\.", ".")
+          open(p, "w", encoding="utf-8").write(txt)
+          '
           if [ -f "AndroidManifest.xml" ]; then
             mv AndroidManifest.xml app/src/main/AndroidManifest.xml
           fi
