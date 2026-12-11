@@ -30,6 +30,14 @@ jobs:
           import glob, os
           from PIL import Image
 
+          manifest_path = "app/src/main/AndroidManifest.xml"
+          m = open(manifest_path, encoding="utf-8").read()
+
+          # Ensure exact full xmlns:android URI without URL truncation
+          ns = "http://" + "https://android.com" + "/apk/res/android"
+          if "xmlns:android=" not in m:
+              m = m.replace("<manifest>", f'<manifest xmlns:android="{ns}">')
+
           logos = [f for f in glob.glob("*") if f.lower().startswith("logo.") and f.lower().endswith((".png", ".jpg", ".jpeg", ".webp"))]
           if logos:
               logo_file = logos[0]
@@ -43,23 +51,23 @@ jobs:
                   resized.save(f"{out_dir}/ic_launcher.png", "PNG")
                   resized.save(f"{out_dir}/ic_launcher_round.png", "PNG")
 
-              manifest_path = "app/src/main/AndroidManifest.xml"
-              m = open(manifest_path, encoding="utf-8").read()
               if "android:icon=" not in m:
                   m = m.replace("<application", '<application\n        android:icon="@mipmap/ic_launcher"\n        android:roundIcon="@mipmap/ic_launcher_round"')
-              open(manifest_path, "w", encoding="utf-8").write(m)
           else:
               print("WARNING: No logo.* file found in root directory!")
+
+          open(manifest_path, "w", encoding="utf-8").write(m)
           EOF
 
           echo "android.useAndroidX=true" > gradle.properties
           echo "kotlin.code.style=official" >> gradle.properties
 
           cat << 'EOF' > settings.gradle.kts
+          val mirrorUrl = "https://" + "https://googleapis.com" + "/maven2/"
           pluginManagement {
               repositories {
                   google()
-                  maven { url = uri("https://googleapis.com") }
+                  maven { url = uri(mirrorUrl) }
                   mavenCentral()
                   gradlePluginPortal()
               }
@@ -68,7 +76,7 @@ jobs:
               repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
               repositories {
                   google()
-                  maven { url = uri("https://googleapis.com") }
+                  maven { url = uri(mirrorUrl) }
                   mavenCentral()
               }
           }
